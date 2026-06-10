@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-10">
+    <div class="bg-white dark:bg-slate-900 p-10 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 transition-colors">
+        <div class="text-center mb-10">
+            <div class="w-16 h-16 mint-gradient rounded-2xl flex items-center justify-center text-white text-3xl font-bold mx-auto mb-4 shadow-lg">S</div>
+            <h2 class="text-3xl font-black text-slate-800 dark:text-white tracking-tight transition-colors">Welcome Back</h2>
+            <p class="text-slate-400 dark:text-slate-500 mt-2 font-medium transition-colors">Log in to manage your shared expenses</p>
+        </div>
+        
+        <form action="/auth/login" method="POST" class="space-y-6">
+            <div>
+                <label for="email" class="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1 transition-colors">Email Address</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com" 
+                       class="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-mint-500 dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors">
+            </div>
+            <div>
+                <label for="password" class="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1 transition-colors">Password</label>
+                <input type="password" id="password" name="password" required placeholder="••••••••"
+                       class="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-mint-500 dark:bg-slate-800 text-slate-900 dark:text-white outline-none transition-colors">
+                <div class="mt-2 text-right">
+                    <a href="/auth/forgot-password" class="text-xs font-bold text-mint-600 dark:text-mint-400 hover:underline transition-colors">Forgot password?</a>
+                </div>
+            </div>
+            
+            <button type="submit" class="w-full mint-gradient text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl hover:scale-[1.01] transition transform active:scale-95 mt-4">Login</button>
+        </form>
+        
+        <div class="mt-10 pt-8 border-t border-slate-50 dark:border-slate-800 text-center transition-colors">
+            <p class="text-slate-500 dark:text-slate-400 font-medium text-sm transition-colors">
+                New to SplitMate? <a href="/auth/register" class="text-mint-600 dark:text-mint-400 font-bold hover:underline ml-1">Create an account</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

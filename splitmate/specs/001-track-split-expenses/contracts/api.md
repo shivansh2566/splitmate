@@ -1,0 +1,29 @@
+# Updated API Contracts
+
+- **static**: {'GET', 'OPTIONS', 'HEAD'} /static/<path:filename>
+- **auth.register**: {'POST', 'OPTIONS'} /auth/register
+- **auth.verify_email**: {'GET', 'OPTIONS', 'HEAD'} /auth/verify/<token>
+- **auth.login_view**: {'GET', 'OPTIONS', 'HEAD'} /auth/login
+- **auth.register_view**: {'GET', 'OPTIONS', 'HEAD'} /auth/register
+- **auth.login**: {'POST', 'OPTIONS'} /auth/login
+- **auth.logout**: {'GET', 'OPTIONS', 'HEAD'} /auth/logout
+- **auth.forgot_password_view**: {'GET', 'OPTIONS', 'HEAD'} /auth/forgot-password
+- **auth.forgot_password**: {'POST', 'OPTIONS'} /auth/forgot-password
+- **auth.reset_password_view**: {'GET', 'OPTIONS', 'HEAD'} /auth/reset-password/<token>
+- **auth.reset_password**: {'POST', 'OPTIONS'} /auth/reset-password/<token>
+- **groups.create_group**: {'POST', 'OPTIONS'} /api/groups
+- **groups.get_group**: {'GET', 'OPTIONS', 'HEAD'} /api/groups/<group_id>
+- **groups.invite_user**: {'POST', 'OPTIONS'} /api/groups/<group_id>/invitations
+- **groups.accept_invitation**: {'POST', 'OPTIONS'} /api/groups/invitations/<token>/accept
+- **groups.get_activity**: {'GET', 'OPTIONS', 'HEAD'} /api/groups/<group_id>/activity
+- **expenses.log_expense**: {'POST', 'OPTIONS'} /api/expenses/<group_id>
+- **expenses.edit_expense**: {'POST', 'OPTIONS'} /api/expenses/edit/<expense_id>
+- **expenses.get_expenses**: {'GET', 'OPTIONS', 'HEAD'} /api/expenses/<group_id>
+- **expenses.get_analytics**: {'GET', 'OPTIONS', 'HEAD'} /api/expenses/<group_id>/analytics
+- **expenses.create_recurring_expense**: {'POST', 'OPTIONS'} /api/expenses/<group_id>/recurring
+- **settlements.get_balances**: {'GET', 'OPTIONS', 'HEAD'} /api/settlements/<group_id>/balances
+- **settlements.get_settlement_suggestions**: {'GET', 'OPTIONS', 'HEAD'} /api/settlements/<group_id>/suggestions
+- **settlements.record_payment**: {'POST', 'OPTIONS'} /api/settlements/<group_id>/pay
+- **users.get_my_balances**: {'GET', 'OPTIONS', 'HEAD'} /api/users/me/balances
+- **users.edit_profile**: {'POST', 'OPTIONS'} /api/users/me/edit
+- **users.settle_globally**: {'POST', 'OPTIONS'} /api/users/me/settle

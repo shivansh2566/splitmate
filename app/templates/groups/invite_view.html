@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Accept Invitation{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto mt-10">
+    <div class="bg-white dark:bg-slate-900 p-10 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 text-center transition-colors">
+        <div class="w-20 h-20 bg-mint-50 dark:bg-mint-900/20 text-mint-600 dark:text-mint-400 rounded-3xl flex items-center justify-center text-4xl mb-6 mx-auto transition-colors">
+            ✉️
+        </div>
+        <h2 class="text-3xl font-black text-slate-800 dark:text-white tracking-tight mb-2 transition-colors">You're Invited!</h2>
+        <p class="text-slate-500 dark:text-slate-400 mb-8 transition-colors">You have been invited to join the group <br><strong class="text-slate-800 dark:text-white">{{ group_name }}</strong></p>
+        
+        <form action="/api/groups/invitations/{{ token }}/accept" method="POST">
+            <button type="submit" class="w-full mint-gradient text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition transform active:scale-95">Accept & Join Group</button>
+        </form>
+        
+        <p class="mt-6 text-sm text-slate-400 dark:text-slate-500 transition-colors">
+            By joining, you'll be able to log expenses and settle debts with other members.
+        </p>
+    </div>
+</div>
+{% endblock %}

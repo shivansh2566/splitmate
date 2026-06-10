@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Settlements{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-8 flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-slate-800 dark:text-white transition-colors">Group Balances</h2>
+        <div class="flex items-center space-x-2">
+            <a href="{{ url_for('views.analytics_view', group_id=group.id) }}" class="text-xs font-bold bg-white dark:bg-slate-800 text-mint-600 dark:text-mint-400 px-3 py-1.5 rounded-lg border border-mint-100 dark:border-mint-900/50 hover:bg-mint-50 dark:hover:bg-mint-900/20 transition uppercase tracking-widest">Insights</a>
+            <span class="bg-mint-100 dark:bg-mint-900/30 text-mint-700 dark:text-mint-400 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider transition-colors">{{ group.name }}</span>
+        </div>
+    </div>
+
+    <!-- Group Net Summary Card -->
+    <div class="bg-mint-600 rounded-3xl p-8 text-white shadow-xl mb-10 mint-gradient relative overflow-hidden transition-all">
+        <div class="relative z-10">
+            <h3 class="text-mint-100 font-semibold uppercase tracking-widest text-[10px] mb-2">Group Total Balance</h3>
+            {% set my_balance = namespace(value=0) %}
+            {% for b in balances %}
+                {% if b.user_id == session.user_id %}
+                    {% set my_balance.value = b.balance_cents %}
+                {% endif %}
+            {% endfor %}
+            <p class="text-4xl font-bold mb-4">{{ my_balance.value | money_format }} <span class="text-lg opacity-60">{{ group.base_currency }}</span></p>
+            <p class="text-sm text-mint-50 font-medium">
+                {% if my_balance.value > 0 %}
+                You are owed money in this group! 🥳
+                {% elif my_balance.value < 0 %}
+                You have pending debts to settle.
+                {% else %}
+                You are all settled up in this group.
+                {% endif %}
+            </p>
+        </div>
+        <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-white opacity-10 rounded-full"></div>
+    </div>
+
+    <!-- Individual Balances -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden mb-10 transition-colors">
+        <div class="px-6 py-4 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+            <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">Member Status</h3>
+        </div>
+        <div class="divide-y divide-slate-50 dark:divide-slate-800">
+            {% for b in balances %}
+            <div class="px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-full flex items-center justify-center font-bold transition-colors">
+                        {{ b.user_name[0] | upper }}
+                    </div>
+                    <span class="font-bold text-slate-700 dark:text-slate-200 transition-colors {% if b.user_id == session.user_id %}text-mint-600 dark:text-mint-400{% endif %}">
+                        {{ b.user_name }} {% if b.user_id == session.user_id %}(You){% endif %}
+                    </span>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold transition-colors {{ 'text-emerald-600 dark:text-emerald-400' if b.balance_cents >= 0 else 'text-rose-500 dark:text-rose-400' }}">
+                        {{ b.balance_cents | money_format }}
+                    </p>
+                    <p class="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold tracking-tighter">{{ group.base_currency }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Suggestions Section -->
+    <div class="mb-10">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-white uppercase tracking-tight mb-6 flex items-center transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-mint-600 dark:text-mint-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Suggested Transfers
+        </h3>
+        
+        {% if suggestions %}
+        <div class="space-y-4">
+            {% for s in suggestions %}
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex items-center justify-between group hover:border-mint-200 dark:hover:border-mint-800 transition-colors">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-1 transition-colors">
+                        <span class="font-bold text-slate-800 dark:text-white">{{ s.from_name }}</span> pays <span class="font-bold text-slate-800 dark:text-white">{{ s.to_name }}</span>
+                    </p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-white transition-colors">{{ s.amount_cents | money_format }} <span class="text-xs text-slate-400 dark:text-slate-500 font-medium uppercase">{{ group.base_currency }}</span></p>
+                </div>
+                
+                {% if session.user_id == s.from_id or session.user_id == s.to_id %}
+                <form action="/api/settlements/{{ group.id }}/pay" method="POST" class="m-0">
+                    <input type="hidden" name="from_id" value="{{ s.from_id }}">
+                    <input type="hidden" name="to_id" value="{{ s.to_id }}">
+                    <input type="hidden" name="amount_cents" value="{{ s.amount_cents }}">
+                    <input type="hidden" name="description" value="Settled via SplitMate UI">
+                    <button type="submit" class="bg-emerald-500 dark:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-600 dark:hover:bg-emerald-700 shadow-md transition transform active:scale-95">Record Payment</button>
+                </form>
+                {% else %}
+                <span class="text-[10px] font-bold text-slate-300 dark:text-slate-600 uppercase tracking-widest px-3 py-1 border border-slate-100 dark:border-slate-800 rounded-full italic transition-colors">Pending</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 p-8 rounded-3xl text-center transition-colors">
+            <p class="text-emerald-700 dark:text-emerald-400 font-bold">Everyone is settled up! 🎉</p>
+            <p class="text-emerald-600 dark:text-emerald-500 text-sm opacity-80 mt-1">Ready for the next adventure.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="mb-10">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-white uppercase tracking-tight mb-6 transition-colors">Recent Activity</h3>
+        <div class="space-y-4">
+            {% for activity in activities %}
+            <div class="flex items-start space-x-3">
+                <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-sm font-bold transition-colors
+                    {% if activity.action_type == 'EXPENSE_ADDED' %}bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400
+                    {% elif activity.action_type == 'PAYMENT_MADE' %}bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400
+                    {% elif activity.action_type == 'GROUP_CREATED' %}bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400
+                    {% else %}bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400{% endif %}">
+                    {{ activity.user_name[0] | upper }}
+                </div>
+                <div>
+                    <p class="text-sm text-slate-800 dark:text-slate-200 transition-colors">
+                        <span class="font-bold text-slate-900 dark:text-white transition-colors">{{ activity.user_name }}</span> {{ activity.description }}
+                    </p>
+                    <p class="text-[10px] text-slate-400 dark:text-slate-500 font-medium transition-colors">{{ activity.created_at | datetime_format }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-sm text-slate-400 dark:text-slate-500 italic transition-colors">No activity yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="grid grid-cols-2 gap-4 pt-6 border-t border-slate-100 dark:border-slate-800 transition-colors">
+        <a href="{{ url_for('views.log_expense_view', group_id=group.id) }}" class="flex items-center justify-center space-x-2 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+            </svg>
+            <span>Log Expense</span>
+        </a>
+        <button onclick="document.getElementById('invite-modal').classList.remove('hidden')" class="flex items-center justify-center space-x-2 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            <span>Invite Member</span>
+        </button>
+    </div>
+</div>
+
+<!-- Invite Modal Placeholder -->
+<div id="invite-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-slate-900/75 dark:bg-black/80 transition-opacity" aria-hidden="true" onclick="document.getElementById('invite-modal').classList.add('hidden')"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white dark:bg-slate-900 rounded-3xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-8 transition-colors">
+            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-4">Invite to {{ group.name }}</h3>
+            <form action="/api/groups/{{ group.id }}/invitations" method="POST">
+                <div class="mb-6">
+                    <label for="email" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Friend's Email</label>
+                    <input type="email" id="email" name="email" required placeholder="friend@example.com" 
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 outline-none transition">
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="document.getElementById('invite-modal').classList.add('hidden')" class="flex-1 py-3 px-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancel</button>
+                    <button type="submit" class="flex-1 py-3 px-4 mint-gradient text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition transform active:scale-95">Send Invite</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

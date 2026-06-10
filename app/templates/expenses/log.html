@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Log Expense{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6 flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Add Expense</h2>
+        <span class="bg-mint-100 dark:bg-mint-900/30 text-mint-700 dark:text-mint-400 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{{ group.name }}</span>
+    </div>
+
+    <form action="/api/expenses/{{ group.id }}" method="POST" enctype="multipart/form-data" class="space-y-6">
+        <!-- Basic Info Card -->
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 space-y-4 transition-colors">
+            <div>
+                <label for="description" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">What was it for?</label>
+                <input type="text" id="description" name="description" required placeholder="e.g. Dinner at Mario's" 
+                       class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none transition">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="amount" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">How much?</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <span class="text-slate-400 dark:text-slate-500 font-bold text-sm">{{ group.base_currency }}</span>
+                        </div>
+                        <input type="number" id="amount" name="amount" step="0.01" required placeholder="0.00" 
+                               class="w-full pl-16 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none transition font-semibold text-lg">
+                    </div>
+                    <input type="hidden" id="amount_cents" name="amount_cents">
+                    <input type="hidden" id="splits" name="splits">
+                </div>
+                <div>
+                    <label for="category" class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                    <select id="category" name="category" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none transition appearance-none cursor-pointer">
+                        <option value="General">📦 General</option>
+                        <option value="Food">🍕 Food</option>
+                        <option value="Transport">🚗 Transport</option>
+                        <option value="Rent">🏠 Rent</option>
+                        <option value="Fun">🎉 Fun</option>
+                        <option value="Utilities">⚡ Utilities</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">Receipt Image (Optional)</label>
+                <div class="flex items-center justify-center w-full">
+                    <label class="flex flex-col w-full h-24 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-mint-400 dark:hover:border-mint-500 group rounded-xl cursor-pointer transition">
+                        <div class="flex flex-col items-center justify-center pt-5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-slate-400 dark:text-slate-500 group-hover:text-mint-600 dark:group-hover:text-mint-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <p id="file-name" class="pt-1 text-xs text-slate-400 dark:text-slate-500 group-hover:text-mint-600 dark:group-hover:text-mint-400 transition">Select a photo</p>
+                        </div>
+                        <input type="file" id="receipt" name="receipt" accept="image/*,application/pdf" class="hidden" onchange="document.getElementById('file-name').innerText = this.files[0].name" />
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Split Config Card -->
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-800 dark:text-white">Split Details</h3>
+                <select id="split_mode" onchange="updateSplitInputs()" class="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-3 py-1.5 rounded-lg border-none focus:ring-2 focus:ring-mint-500 outline-none cursor-pointer">
+                    <option value="EQUALLY">Split Equally</option>
+                    <option value="EXACT">Exact Amounts</option>
+                    <option value="PERCENT">Percentages</option>
+                    <option value="SHARES">By Shares</option>
+                </select>
+            </div>
+
+            <div id="split-participants" class="space-y-3">
+                {% for member in members %}
+                <div class="member-row flex items-center justify-between p-3 rounded-xl border border-transparent hover:border-slate-100 dark:hover:border-slate-800 transition" data-user-id="{{ member.user_id }}">
+                    <div class="flex items-center space-x-3">
+                        <input type="checkbox" class="member-checkbox w-5 h-5 rounded-md text-mint-600 focus:ring-mint-500 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" 
+                               value="{{ member.user_id }}" id="user-{{ member.user_id }}" checked onchange="updateSplitInputs()">
+                        <label for="user-{{ member.user_id }}" class="text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">{{ member.user.name }}</label>
+                    </div>
+                    <div class="split-input-container hidden relative">
+                        <input type="number" class="split-value w-28 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none text-right font-medium text-sm pr-8" placeholder="0">
+                        <span class="unit absolute right-3 top-2.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase"></span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recurring Option -->
+        <div class="bg-mint-50 dark:bg-mint-900/10 p-6 rounded-2xl border border-mint-100 dark:border-mint-900/30 transition-colors">
+            <div class="flex items-center space-x-3 mb-1">
+                <input type="checkbox" id="make_recurring" name="make_recurring" value="true" 
+                       class="w-5 h-5 rounded-md text-mint-600 focus:ring-mint-500 border-mint-300 dark:border-mint-900/50 bg-white dark:bg-slate-800" onchange="toggleRecurringOptions()">
+                <label for="make_recurring" class="text-sm font-bold text-mint-800 dark:text-mint-400">Repeat this expense automatically</label>
+            </div>
+            
+            <div id="recurring_options" class="hidden mt-4 pt-4 border-t border-mint-200 dark:border-mint-900/20">
+                <div class="flex items-center space-x-2 text-sm font-medium text-mint-700 dark:text-mint-500">
+                    <span>Repeat every</span>
+                    <input type="number" id="interval_value" name="interval_value" value="1" min="1" 
+                           class="w-16 px-2 py-1.5 rounded-lg border border-mint-200 dark:border-mint-900/30 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-mint-500 outline-none text-center">
+                    <select id="interval_type" name="interval_type" 
+                            class="bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-mint-200 dark:border-mint-900/30 focus:ring-2 focus:ring-mint-500 outline-none">
+                        <option value="MONTHS">Month(s)</option>
+                        <option value="DAYS">Day(s)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <button type="submit" class="w-full mint-gradient text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl hover:scale-[1.01] transition transform active:scale-95">Save Expense</button>
+    </form>
+
+    <!-- History -->
+    <div class="mt-12">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-white uppercase tracking-tight mb-6">Recent Activity in {{ group.name }}</h3>
+        <div class="space-y-4">
+            {% for expense in expenses %}
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex items-center justify-between transition-colors">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center text-2xl">
+                        {% if expense.category == 'Food' %}🍕{% elif expense.category == 'Transport' %}🚗{% elif expense.category == 'Rent' %}🏠{% elif expense.category == 'Utilities' %}⚡{% elif expense.category == 'Fun' %}🎉{% else %}📦{% endif %}
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 dark:text-white">{{ expense.description }}</h4>
+                        <p class="text-xs text-slate-400 dark:text-slate-500">Paid by <span class="font-semibold text-slate-600 dark:text-slate-400">{{ expense.payer.name }}</span> • {{ expense.created_at.strftime('%b %d') }}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-slate-800 dark:text-white text-lg">{{ expense.amount_cents | money_format }} <span class="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-tighter">{{ group.base_currency }}</span></p>
+                    <div class="flex flex-col items-end space-y-1">
+                        {% if expense.receipt_url %}
+                        <a href="{{ url_for('static', filename='uploads/receipts/' + expense.receipt_url) }}" target="_blank" class="text-[10px] font-bold text-mint-600 dark:text-mint-400 hover:text-mint-700 dark:hover:text-mint-300 uppercase underline tracking-widest">Receipt &rarr;</a>
+                        {% endif %}
+                        {% if expense.payer_id == session.user_id %}
+                        <a href="{{ url_for('views.edit_expense_view', group_id=group.id, expense_id=expense.id) }}" class="text-[10px] font-bold text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 uppercase underline tracking-widest">Edit Details</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-center py-10 text-slate-400 dark:text-slate-500 font-medium italic">No expenses yet. Time to go out!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleRecurringOptions() {
+        const checkbox = document.getElementById('make_recurring');
+        const options = document.getElementById('recurring_options');
+        options.style.display = checkbox.checked ? 'block' : 'none';
+    }
+
+    function updateSplitInputs() {
+        const mode = document.getElementById('split_mode').value;
+        const rows = document.querySelectorAll('.member-row');
+        
+        rows.forEach(row => {
+            const container = row.querySelector('.split-input-container');
+            const checkbox = row.querySelector('.member-checkbox');
+            const unit = row.querySelector('.unit');
+            const input = row.querySelector('.split-value');
+
+            if (mode === 'EQUALLY') {
+                container.style.display = 'none';
+                row.classList.remove('bg-slate-50', 'dark:bg-slate-800/50');
+            } else {
+                container.style.display = checkbox.checked ? 'block' : 'none';
+                if (checkbox.checked) row.classList.add('bg-slate-50', 'dark:bg-slate-800/50');
+                else row.classList.remove('bg-slate-50', 'dark:bg-slate-800/50');
+
+                if (mode === 'EXACT') {
+                    unit.innerText = '{{ group.base_currency }}';
+                    input.placeholder = '0.00';
+                } else if (mode === 'PERCENT') {
+                    unit.innerText = '%';
+                    input.placeholder = '0';
+                } else if (mode === 'SHARES') {
+                    unit.innerText = 'sh';
+                    input.placeholder = '1';
+                }
+            }
+        });
+    }
+
+    document.querySelector('form').onsubmit = function(e) {
+        const amountField = document.getElementById('amount');
+        if (!amountField.value) return false;
+
+        const totalCents = Math.round(parseFloat(amountField.value) * 100);
+        document.getElementById('amount_cents').value = totalCents;
+
+        const mode = document.getElementById('split_mode').value;
+        const rows = document.querySelectorAll('.member-row');
+        const splits = [];
+
+        rows.forEach(row => {
+            const checkbox = row.querySelector('.member-checkbox');
+            if (checkbox.checked) {
+                const userId = row.getAttribute('data-user-id');
+                let val = null;
+                if (mode !== 'EQUALLY') {
+                    val = parseFloat(row.querySelector('.split-value').value) || 0;
+                    if (mode === 'EXACT') val = Math.round(val * 100); 
+                }
+                splits.push({
+                    user_id: userId,
+                    split_type: mode,
+                    split_value: val
+                });
+            }
+        });
+        
+        if (splits.length === 0) {
+            alert("Pick someone to split with!");
+            return false;
+        }
+
+        if (mode === 'PERCENT') {
+            const totalPercent = splits.reduce((sum, s) => sum + s.split_value, 0);
+            if (Math.abs(totalPercent - 100) > 0.1) {
+                alert("Percent must add up to 100%!");
+                return false;
+            }
+        } else if (mode === 'EXACT') {
+            const totalExact = splits.reduce((sum, s) => sum + s.split_value, 0);
+            if (totalExact !== totalCents) {
+                alert("Total mismatch! Your splits add up to " + (totalExact/100) + " but expense is " + amountField.value);
+                return false;
+            }
+        }
+
+        document.getElementById('splits').value = JSON.stringify(splits);
+    };
+
+    updateSplitInputs();
+</script>
+{% endblock %}

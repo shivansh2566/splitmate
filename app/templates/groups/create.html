@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Create Group{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="mb-8">
+        <h2 class="text-3xl font-black text-slate-800 dark:text-white tracking-tight transition-colors">Create Group</h2>
+        <p class="text-slate-400 dark:text-slate-500 mt-2 font-medium transition-colors">Set up a new space to track shared bills</p>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-10 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 transition-colors">
+        <form action="/api/groups" method="POST" class="space-y-6">
+            <div>
+                <label for="name" class="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Group Name</label>
+                <input type="text" id="name" name="name" required placeholder="e.g. Ski Trip 2026" 
+                       class="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none transition-colors">
+            </div>
+            
+            <div>
+                <label for="base_currency" class="block text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1 transition-colors">Base Currency</label>
+                <div class="relative">
+                    <select id="base_currency" name="base_currency" 
+                            class="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-mint-500 focus:border-transparent outline-none transition-colors appearance-none cursor-pointer">
+                        <option value="USD">USD ($) - US Dollar</option>
+                        <option value="EUR">EUR (€) - Euro</option>
+                        <option value="GBP">GBP (£) - British Pound</option>
+                        <option value="INR">INR (₹) - Indian Rupee</option>
+                    </select>
+                    <div class="absolute right-5 top-5 pointer-events-none text-slate-400 dark:text-slate-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="pt-4">
+                <button type="submit" class="w-full mint-gradient text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-xl transition transform active:scale-95">Create Group</button>
+            </div>
+        </form>
+    </div>
+
+    <p class="text-center mt-8 text-slate-400 dark:text-slate-500 text-sm font-medium transition-colors">
+        <a href="/" class="hover:text-slate-600 dark:hover:text-slate-300">&larr; Back to Dashboard</a>
+    </p>
+</div>
+{% endblock %}

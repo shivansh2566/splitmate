@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Spending Analytics{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-8 flex items-center justify-between">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 dark:text-white transition-colors">Spending Insights</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm transition-colors">Where your money is going in <strong>{{ group.name }}</strong></p>
+        </div>
+        <a href="{{ url_for('views.view_settlements', group_id=group.id) }}" class="text-sm font-bold text-mint-600 dark:text-mint-400 hover:underline transition-colors">&larr; Back to Balances</a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Chart Card -->
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors">
+            <h3 class="font-bold text-slate-800 dark:text-white mb-6 uppercase tracking-tight text-sm transition-colors">Category Breakdown</h3>
+            <div class="h-64 relative">
+                <canvas id="spendingChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Legend & Totals Card -->
+        <div class="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors">
+            <h3 class="font-bold text-slate-800 dark:text-white mb-6 uppercase tracking-tight text-sm transition-colors">By Category</h3>
+            <div class="space-y-4">
+                {% set total = namespace(value=0) %}
+                {% for cat, amount in cat_data.items() %}
+                {% set total.value = total.value + amount %}
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-3 h-3 rounded-full" id="dot-{{cat}}"></div>
+                        <span class="text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors">{{ cat }}</span>
+                    </div>
+                    <span class="text-sm font-bold text-slate-800 dark:text-white transition-colors">{{ (amount * 100) | money_format }}</span>
+                </div>
+                {% endfor %}
+                <div class="pt-4 border-t border-slate-50 dark:border-slate-800 flex justify-between items-center transition-colors">
+                    <span class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Spent</span>
+                    <span class="text-lg font-black text-slate-900 dark:text-white transition-colors">{{ (total.value * 100) | money_format }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const isDarkMode = document.documentElement.classList.contains('dark');
+    const chartTextColor = isDarkMode ? '#94a3b8' : '#64748b';
+
+    const ctx = document.getElementById('spendingChart').getContext('2d');
+    const data = {
+        labels: {{ cat_data.keys() | list | tojson }},
+        datasets: [{
+            data: {{ cat_data.values() | list | tojson }},
+            backgroundColor: [
+                '#14b8a6', '#f43f5e', '#3b82f6', '#f59e0b', '#8b5cf6', '#64748b'
+            ],
+            hoverOffset: 10,
+            borderWidth: isDarkMode ? 2 : 0,
+            borderColor: '#0f172a'
+        }]
+    };
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: data,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            cutout: '70%'
+        }
+    });
+
+    // Color the dots in the legend to match chart
+    const colors = ['#14b8a6', '#f43f5e', '#3b82f6', '#f59e0b', '#8b5cf6', '#64748b'];
+    const labels = {{ cat_data.keys() | list | tojson }};
+    labels.forEach((cat, i) => {
+        const dot = document.getElementById('dot-' + cat);
+        if (dot) dot.style.backgroundColor = colors[i % colors.length];
+    });
+</script>
+{% endblock %}
